@@ -31,6 +31,8 @@ export default function RootLayout() {
       <Stack.Screen name="settings"        options={{ title: "Settings",       ...headerDark }} />
       <Stack.Screen name="transparency"   options={{ title: "How Augur works",  ...headerDark }} />
       <Stack.Screen name="model-report"   options={{ title: "Model Report",     ...headerDark }} />
+      <Stack.Screen name="fit-check"      options={{ title: "Is this right for me?", ...headerDark }} />
+      <Stack.Screen name="fit-results"    options={{ title: "Persona Fit",      ...headerDark }} />
     </Stack>
   );
 }

@@ -215,21 +215,28 @@ These were already planned but depended on the data layer being solid first.
 
 ### 5c. Pass persona to Edge Function
 
-- [ ] Read persona from AsyncStorage in `results.tsx` before fetch
-- [ ] Append as query param: `?reg=${reg}&persona=${persona ?? 'none'}`
-- [ ] Read in `index.ts`: `url.searchParams.get('persona')`
+- [x] Read persona from AsyncStorage in `results.tsx` before fetch
+- [x] Append as query param: `?reg=${reg}&persona=${persona ?? 'none'}`
+- [x] Read in `index.ts`: `url.searchParams.get('persona')`
 
-### 5d. Split AI summary + persona tone
+### 5d. Persona tone in AI summary
 
-- [ ] Two-section prompt in `index.ts`:
-  - "This car" — vehicle-specific MOT findings
-  - "This model" — population-level reliability from DB
-- [ ] Persona tone rules:
+- [x] Persona tone rules injected into `vehicle-lookup` prompt as BUYER CONTEXT block
   - `daily_commuter`: reliability focus, flag anything suggesting frequent repairs
-  - `family_car`: safety-critical failures first, include NCAP rating if Gemini knows it, mention space/practicality
-  - `first_car`: simplest possible language, mention insurance group and running costs, extra caution on recurring failures
-- [ ] Return `{ summary_vehicle, summary_model }` instead of single `summary`
-- [ ] Update `results.tsx` type and UI to show two summary cards
+  - `family_car`: safety-critical failures first
+  - `cheap_car`: frame every fault in terms of repair cost
+  - `city_car`: focus on stop-start reliability and urban usability
+  - `workhorse`: drivetrain and structural reliability under load
+- [x] Budget note + seller note also injected per persona
+
+### 5e. "Is this right for me?" persona fit check
+
+- [x] **`app/fit-check.tsx`** — entry screen: persona summary + reg plate input
+- [x] **`app/fit-results.tsx`** — results screen: fit score (0-100) with dimension bars, match/mismatch breakdown, reliability score, AI summary, CTA to full report
+- [x] **`vehicle-lookup` edge function** — `mode=fit` triggers Groq call to classify vehicle body type/transmission and score against persona (body type 30pts, transmission 20pts, usage 30pts, budget 20pts)
+- [x] **Dashboard card** — "Is this right for me?" card added
+- [x] **`_layout.tsx`** — `fit-check` and `fit-results` screens registered
+- [ ] **Deploy** — `supabase functions deploy vehicle-lookup`
 
 ---
 

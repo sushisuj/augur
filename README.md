@@ -101,6 +101,8 @@ All AI outputs are grounded in these verified records. The AI cannot reference f
 | Onboarding | `/onboarding` | 5-step buyer persona survey |
 | Settings | `/settings` | Profile, account, How Augur works |
 | Transparency | `/transparency` | Scoring methodology and data sources explained |
+| Fit check | `/fit-check` | Persona summary + reg input for fit scoring |
+| Fit results | `/fit-results` | Fit score (0-100) with dimension breakdown vs saved preferences |
 
 ---
 
@@ -121,7 +123,8 @@ All AI outputs are grounded in these verified records. The AI cannot reference f
 | Model report (make/model/year, no reg required) | ✅ Done |
 | Transparency / methodology screen | ✅ Done |
 | Frontend UI | ✅ Done (core screens) |
-| Persona tone in vehicle lookup AI summary | 🟡 In progress |
+| Persona tone in vehicle lookup AI summary | ✅ Done |
+| "Is this right for me?" persona fit score | ✅ Done |
 | LLM evaluation (Gemini vs Haiku vs Llama) | 🔴 Not started |
 | Supabase Auth wired up | 🔴 Not started |
 

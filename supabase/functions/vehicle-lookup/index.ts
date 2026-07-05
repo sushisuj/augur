@@ -195,6 +195,85 @@ function dedupFaults(faults: any[]): any[] {
 
 // scoring logic is in scoring.ts
 
+// ── Persona fit scoring ───────────────────────────────────────────────────────
+
+const BUDGET_LABELS: Record<string, string> = {
+  under_500:  "under £500",
+  "500_1500": "£500–£1,500",
+  "1500_3000":"£1,500–£3,000",
+  no_limit:   "no fixed limit",
+};
+
+const USAGE_LABELS: Record<string, string> = {
+  daily_commuter: "daily commuting",
+  family_car:     "family use",
+  cheap_car:      "budget/cheap car",
+  city_car:       "city driving",
+  workhorse:      "towing/carrying loads",
+};
+
+async function scorePersonaFit(
+  apiKey: string,
+  vehicle: { make: string; model: string; year: number },
+  persona: Record<string, any>
+): Promise<Record<string, any> | null> {
+  const bodyTypes: string[] = Array.isArray(persona.body_type) ? persona.body_type : [];
+  const transmission: string = persona.transmission ?? "no_preference";
+  const usage: string = persona.usage ?? "";
+  const budget: string = persona.budget ?? "";
+
+  const prompt = `You are scoring how well a specific car matches a buyer's preferences. Be accurate about the car's typical UK-market specifications.
+
+Vehicle: ${vehicle.year} ${vehicle.make} ${vehicle.model}
+Buyer preferences:
+- Preferred body types: ${bodyTypes.length ? bodyTypes.join(", ") : "any"}
+- Transmission: ${transmission === "no_preference" ? "no preference (any)" : transmission}
+- Usage: ${USAGE_LABELS[usage] ?? usage}
+- Budget: ${BUDGET_LABELS[budget] ?? budget}
+
+Score each dimension (be realistic and accurate):
+1. Body type match (0–30): What body type is this car? Does it match any preferred type?
+2. Transmission match (0–20): Is the stated transmission commonly available on this car? If buyer has no preference, award 20.
+3. Usage suitability (0–30): How well does this specific car suit the stated usage?
+4. Budget compatibility (0–20): Is a ${vehicle.year} ${vehicle.make} ${vehicle.model} typically priced within the stated budget in the UK?
+
+Return ONLY valid JSON (no markdown, no explanation):
+{
+  "body_type": "<actual body type of this car, lowercase, one of: hatchback, saloon, estate, suv, coupe, convertible, pickup, mpv, other>",
+  "transmission": "<most common transmission for this car, one of: manual, automatic>",
+  "scores": { "body_type": <0-30>, "transmission": <0-20>, "usage": <0-30>, "budget": <0-20> },
+  "total": <sum of scores, 0-100>,
+  "label": "<one of: Excellent match, Good match, Fair match, Poor match>",
+  "matches": ["<short sentence per matched dimension>"],
+  "mismatches": ["<short sentence per mismatched or weak dimension>"]
+}
+label rules: Excellent ≥80, Good ≥60, Fair ≥40, Poor <40`;
+
+  try {
+    const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${apiKey}`,
+        "Content-Type":  "application/json",
+      },
+      body: JSON.stringify({
+        model:      "llama-3.1-8b-instant",
+        max_tokens: 300,
+        messages:   [{ role: "user", content: prompt }],
+      }),
+    });
+
+    if (!res.ok) return null;
+
+    const data = await res.json();
+    const raw = data?.choices?.[0]?.message?.content ?? "";
+    const cleaned = raw.replace(/```json\n?/g, "").replace(/```\n?/g, "").trim();
+    return JSON.parse(cleaned);
+  } catch {
+    return null;
+  }
+}
+
 // ── Main handler ──────────────────────────────────────────────────────────────
 
 export default {
@@ -217,6 +296,8 @@ export default {
       const raw = url.searchParams.get("persona");
       if (raw && raw !== "none") persona = JSON.parse(raw);
     } catch { /* ignore malformed persona */ }
+
+    const mode = url.searchParams.get("mode"); // "fit" triggers persona fit scoring
 
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
@@ -254,7 +335,13 @@ export default {
       return Response.json({ error: `Vehicle lookup failed: ${err.message}` }, { status: 500, headers: corsHeaders });
     }
 
-    // 2. Call fault-search Edge Function for all model-level data
+    // 2a. Persona fit scoring (parallel, only when mode=fit)
+    const fitPromise: Promise<Record<string, any> | null> =
+      mode === "fit" && persona
+        ? scorePersonaFit(Deno.env.get("GROQ_API_KEY")!, vehicle, persona)
+        : Promise.resolve(null);
+
+    // 2b. Call fault-search Edge Function for all model-level data
     const faultSearchUrl = new URL(
       `/functions/v1/fault-search?make=${encodeURIComponent(vehicle.make)}&model=${encodeURIComponent(vehicle.model)}&year=${vehicle.year}`,
       Deno.env.get("SUPABASE_URL")!
@@ -427,6 +514,8 @@ Output: plain prose only, 2-3 sentences, no formatting whatsoever.`;
       summary = summaryText;
     }
 
+    const personaFit = await fitPromise;
+
     return Response.json({
       vehicle,
       score,
@@ -447,6 +536,7 @@ Output: plain prose only, 2-3 sentences, no formatting whatsoever.`;
         source: "DVSA MOT Anonymised Test Data 2024",
       } : null,
       recalls: activeRecalls,
+      persona_fit: personaFit,
     }, { headers: corsHeaders });
   },
 };

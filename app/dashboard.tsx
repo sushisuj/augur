@@ -83,6 +83,18 @@ export default function DashboardScreen() {
 
         <TouchableOpacity
           style={styles.card}
+          onPress={() => router.push("/fit-check")}
+          activeOpacity={0.75}
+        >
+          <Text style={styles.cardIcon}>🎯</Text>
+          <Text style={styles.cardTitle}>Is this right for me?</Text>
+          <Text style={styles.cardDesc}>
+            Enter a reg plate and Augur scores the car against your saved preferences — body type, transmission, usage, and budget.
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.card}
           onPress={() => router.push("/settings")}
           activeOpacity={0.75}
         >
