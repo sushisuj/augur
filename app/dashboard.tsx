@@ -83,6 +83,18 @@ export default function DashboardScreen() {
 
         <TouchableOpacity
           style={styles.card}
+          onPress={() => router.push("/chat")}
+          activeOpacity={0.75}
+        >
+          <Text style={styles.cardIcon}>💬</Text>
+          <Text style={styles.cardTitle}>Ask Augur</Text>
+          <Text style={styles.cardDesc}>
+            Ask about any car by reg plate or model. Augur answers from real DVSA data — MOT history, recalls, and fault records.
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.card}
           onPress={() => router.push("/fit-check")}
           activeOpacity={0.75}
         >

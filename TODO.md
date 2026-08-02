@@ -236,7 +236,7 @@ These were already planned but depended on the data layer being solid first.
 - [x] **`vehicle-lookup` edge function** — `mode=fit` triggers Groq call to classify vehicle body type/transmission and score against persona (body type 30pts, transmission 20pts, usage 30pts, budget 20pts)
 - [x] **Dashboard card** — "Is this right for me?" card added
 - [x] **`_layout.tsx`** — `fit-check` and `fit-results` screens registered
-- [ ] **Deploy** — `supabase functions deploy vehicle-lookup`
+- [x] **Deploy** — `supabase functions deploy vehicle-lookup`
 
 ---
 
@@ -244,25 +244,47 @@ These were already planned but depended on the data layer being solid first.
 
 The supervisor explicitly called this out as a standalone academic contribution. Don't skip it.
 
-- [ ] **Define evaluation criteria**
-  - Accuracy: does the summary correctly reflect the underlying data?
-  - Hallucination rate: does the model invent faults not in the prompt?
-  - Tone adherence: does persona adjustment actually change the output?
-  - Latency: response time per model
+- [x] **Define evaluation criteria**
+  - Accuracy: ideal_points hit rate (% of expected facts mentioned)
+  - Hallucination: forbidden terms NOT mentioned (scored 0-100)
+  - Tone adherence: persona-matched cases check for correct language register
+  - Latency: seconds per response
 
-- [ ] **Build a small ground-truth dataset**
-  - 10-15 vehicles with known histories (EN62LSK as the fraud case, a few clean cars, a few with recurring failures)
-  - For each, write what the ideal summary should say
+- [x] **Build a small ground-truth dataset** — `scripts/llm_eval.py`
+  - 6 test cases: EN62LSK fraud case, clean Toyota Yaris, active recall Ford Focus, commuter persona Astra, family persona Astra (same car — tone comparison), niche Aixam (no-data case)
+  - Each case has `ideal_points` (facts that SHOULD appear) and `forbidden` (hallucination markers)
 
-- [ ] **Benchmark at least 3 configurations**
-  - Gemini 2.5 Flash (current, thinking disabled)
-  - Claude Haiku (as originally proposed)
-  - One open-source option: Llama 3 or Mistral via a hosted inference endpoint
-  - Score each against ground truth
+- [x] **Benchmark script built** — `scripts/llm_eval.py`
+  - Config 1: Groq / llama-3.1-8b-instant (production model)
+  - Config 2: Ollama / local model (auto-detects from `ollama list`)
+  - Config 3: Claude Haiku 4.5 (originally proposed in dissertation)
+  - Outputs: per-case scores + summary table + `llm_eval_results.json`
+
+- [ ] **Run the benchmark and record results**
+  - `pip install requests anthropic groq`
+  - Set GROQ_API_KEY and ANTHROPIC_API_KEY env vars
+  - `python scripts/llm_eval.py`
+  - Paste results table into dissertation
 
 - [ ] **Document findings in dissertation methodology chapter**
   - Which model was selected and why
   - Trade-offs between accuracy, latency, and cost
+
+### 6a. Augur Chat (RAG chatbot — also feeds into Section 6)
+
+- [x] **`supabase/functions/augur-chat/index.ts`** — new edge function
+  - Intent detection: reg plate (regex) → fetch DVSA API + fault-search; model query → fault-search; general → LLM knowledge
+  - Grounded system prompt: LLM can only reference facts in RETRIEVED DATA block
+  - Groq llama-3.1-8b-instant, 400 token limit, temp 0.3
+  - Returns: `{ response, detected_reg, has_vehicle_data }`
+- [x] **`app/chat.tsx`** — chat screen
+  - Threaded message bubbles (user right / Augur left with avatar)
+  - Animated typing indicator (3-dot bounce)
+  - Suggestion chips on empty state
+  - Active reg badge (shows current vehicle context, clearable)
+  - Conversation history (last 8 messages sent to API for context)
+- [x] **Dashboard card** — "Ask Augur" card added
+- [ ] **Deploy** — `supabase functions deploy augur-chat`
 
 ---
 
