@@ -4,7 +4,7 @@
   <img src="assets/icon.png" width="120" alt="Augur logo" />
 </p>
 
-> **Work in progress.** Actively developed as a final-year dissertation project at the University of Portsmouth. Expect breaking changes.
+> **Work in progress.** Actively developed as an independent project. Expect breaking changes.
 
 A used-car buying decision-support tool for the UK market. Enter a registration plate and Augur pulls the vehicle's full DVSA MOT history, runs it through a scoring algorithm that detects odometer fraud and recurring failures, checks active manufacturer recalls, and generates a plain-English buyer verdict — grounded entirely in verified public data.
 
@@ -130,14 +130,14 @@ All AI outputs are grounded in these verified records. The AI cannot reference f
 
 ---
 
-## Dissertation Context
+## Technical Highlights
 
-Augur is the engineering artefact for Computer Science (Year 3) at the University of Portsmouth. The core research contributions are:
+Augur is a self-directed independent project. The core technical contributions are:
 
 - A provenance-tagged, queryable fault database grounding every AI claim in a verifiable source
 - A confidence scoring model blending semantic relevance with data provenance weights
 - A comparative LLM evaluation across accuracy, hallucination rate, tone adherence, and latency (in progress)
-
+  
 ---
 
 *Not production-ready.*
